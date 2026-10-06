@@ -281,6 +281,7 @@ export default function PeerComparisonTable({
           ) : (
             <>
               <span className="font-semibold">기준기간</span> {dotDateWeekday(krPeriod?.first || weekStart)} ~ {dotDateWeekday(krPeriod?.last || refFriday)}
+              {krPeriod ? ` (${krPeriod.days}거래일)` : ""}
             </>
           )}
         </p>
