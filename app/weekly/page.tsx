@@ -39,8 +39,18 @@ export default async function WeeklyPage({
   const fxRow = prices.find((r) => r.fxRate != null);
   const fx = fxRow ? { usdToKrw: fxRow.fxRate!, asOfDate: fxRow.fxDate || fxRow.reportDate } : null;
 
+  // 2026-10-06: ts("yyyy-MM-dd H:mm:ss", 시가 한 자리면 0패딩 없음, 예: "9:03:16")를 문자열로
+  // 비교하면 "9:03:16" < "10:03:16"이 false로 판정돼(문자 '9' > '1') 10시 이후 데이터가 9시보다
+  // 앞으로 와버려, 차트가 15시까지 그려지다 9시로 되돌아가 다시 그려지는 것처럼 보이는 문제가
+  // 있었음. 날짜·시 패딩을 보정해 실제 시각(epoch ms)으로 비교해야 안전함.
+  const parseIntradayTs = (ts: string): number => {
+    const m = (ts || "").match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2}):(\d{2})$/);
+    if (!m) return 0;
+    const [, y, mo, d, h, mi, s] = m;
+    return new Date(`${y}-${mo}-${d}T${h.padStart(2, "0")}:${mi}:${s}+09:00`).getTime();
+  };
   const innospaceIntraday = [...dailyIntraday]
-    .sort((a, b) => (a.ts < b.ts ? -1 : 1))
+    .sort((a, b) => parseIntradayTs(a.ts) - parseIntradayTs(b.ts))
     .map((d) => ({ date: d.ts.slice(0, 10), time: d.ts.slice(11, 16), price: d.price }));
 
   return (
