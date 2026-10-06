@@ -6,6 +6,16 @@ import { TrendingUp, TrendingDown, Circle, ChevronDown } from "lucide-react";
 import type { DailyRow, IntradayRow } from "@/lib/sheets";
 import UpdateInfo from "./UpdateInfo";
 
+// intraday_price의 ts는 "yyyy-MM-dd H:mm:ss" 형식으로 시/분/초가 0패딩되지 않을 수 있어
+// (예: "9:03:16"), 문자열 비교(localeCompare)로 정렬하면 "10:03:16"보다 사전식으로 뒤로
+// 밀려 순서가 깨진다("1" < "9"). 실제 시각(epoch ms, KST)으로 비교해야 안전하다.
+function parseIntradayTs(ts: string): number {
+  const m = (ts || "").match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2}):(\d{2})$/);
+  if (!m) return 0;
+  const [, y, mo, d, h, mi, s] = m;
+  return new Date(`${y}-${mo}-${d}T${h.padStart(2, "0")}:${mi}:${s}+09:00`).getTime();
+}
+
 const fmt = (n: number) => n == null ? "-" : n.toLocaleString("ko-KR");
 const fmtSigned = (n: number) => n == null ? "-" : (n > 0 ? "+" : "") + n.toLocaleString("ko-KR");
 const fmtWon = (n: number) => n == null ? "-" : "₩" + n.toLocaleString("ko-KR");
@@ -162,7 +172,11 @@ export default function DailyDashboard({ dailyData, intradayData }: { dailyData:
   // 장중 참고 시세: intraday_price 시트의 가장 최근 값 사용.
   // 다만 장마감 후이고 오늘자 확정 데이터(daily_data)가 이미 들어와 있다면, 마감 직전 스냅샷 대신
   // 그 확정 종가를 그대로 써서 "일별 주가 및 거래 현황"과 숫자가 어긋나지 않도록 함.
-  const latestIntraday = intradayData.length ? intradayData[intradayData.length - 1] : null;
+  // 2026-10-06: ts("yyyy-MM-dd H:mm:ss", 시가 한 자리면 0패딩 없음)를 원본 시트 순서나 문자열
+  // 비교로 "마지막 값 = 최신"이라 가정하면 틀림 - "9:03:16"은 "10:03:16"보다 사전식으로 뒤에 와서
+  // (문자 '1' < '9') 10~15시 데이터가 쌓인 뒤 9시 데이터가 "최신"으로 다시 잡히는 문제가 있었음.
+  const sortedIntraday = useMemo(() => [...intradayData].sort((a, b) => parseIntradayTs(a.ts) - parseIntradayTs(b.ts)), [intradayData]);
+  const latestIntraday = sortedIntraday.length ? sortedIntraday[sortedIntraday.length - 1] : null;
   const todayKST = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
   const todayConfirmed = !marketOpen && latest && latest.d === todayKST;
   const live = todayConfirmed
@@ -224,7 +238,7 @@ export default function DailyDashboard({ dailyData, intradayData }: { dailyData:
       if (!intradayByDate.has(dateKey)) intradayByDate.set(dateKey, []);
       intradayByDate.get(dateKey)!.push(r);
     });
-    intradayByDate.forEach((arr) => arr.sort((a, b) => a.ts.localeCompare(b.ts)));
+    intradayByDate.forEach((arr) => arr.sort((a, b) => parseIntradayTs(a.ts) - parseIntradayTs(b.ts)));
 
     // daily_data에 아직 없는(18:30 이전) "오늘" 같은 날짜가 intraday_price에 있으면 별도로 분리
     const lastSortedDate = sorted.length ? sorted[sorted.length - 1].d : null;
