@@ -53,8 +53,17 @@ export default function MiniStockChart({
   prevClose?: number | null;
   height?: number;
 }) {
+  // 2026-10-06: time이 "9:09"처럼 시가 한 자리면 0패딩이 없어, date+time을 그냥 문자열로
+  // 이어붙여 비교하면 "...9:09" < "...15:39"가 false로 판정된다(문자 '9' > '1'). 그 결과
+  // 15시대 데이터가 9시대보다 앞으로 와버려, 차트가 15시까지 그려지다 9시로 되돌아가 다시
+  // 그려지는 것처럼 보였음 - 모든 미니차트(이노스페이스/국내 피어/해외)에 공통으로 쓰이는
+  // 정렬이라 여기 하나가 전체 차트 이상 현상의 근본 원인이었음. 시를 2자리로 맞춰 비교.
+  const padTime = (t: string) => {
+    const [h, m] = (t || "").split(":");
+    return `${(h || "0").padStart(2, "0")}:${m || "00"}`;
+  };
   const sorted = useMemo(
-    () => [...points].sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1)),
+    () => [...points].sort((a, b) => (a.date + padTime(a.time) < b.date + padTime(b.time) ? -1 : 1)),
     [points]
   );
 
