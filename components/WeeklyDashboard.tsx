@@ -303,7 +303,7 @@ export default function WeeklyDashboard({
           <p className="text-[13px] sm:text-[14px] font-medium mb-3" style={{ color: "#9FB0C7" }}>
             <span className="font-semibold">기준기간</span>{" "}
             {krPeriod
-              ? `${periodLabel(krPeriod.first)} ~ ${periodLabel(krPeriod.last)} · ${krPeriod.days}거래일`
+              ? `${periodLabel(krPeriod.first)} ~ ${periodLabel(krPeriod.last)} (${krPeriod.days}거래일)`
               : `${periodLabel(weekStart)} ~ ${periodLabel(refFriday)}`}
           </p>
           <div className="grid grid-cols-2 gap-3">
