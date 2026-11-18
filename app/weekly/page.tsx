@@ -4,7 +4,7 @@ import {
   getWeeklyPrices, getWeeklyNews, getIntradayData, getWeeklyIntradayPrice, getWeeklyChartData,
   latestReportOnly, selectReportOnly, listAvailableReports, dedupeBy,
 } from "@/lib/sheets";
-import { isLowQuality, dedupeByLink } from "@/lib/newsFilter";
+import { isLowQuality } from "@/lib/newsFilter";
 
 // 접속할 때마다 최신 주간 데이터를 다시 가져옴
 export const dynamic = "force-dynamic";
@@ -27,10 +27,11 @@ export default async function WeeklyPage({
   // weekly_prices/weekly_news는 매주 계속 누적되므로, 기본은 최신 리포트를 보여주되
   // ?week=2026-07-24 같은 쿼리로 지난 리포트를 선택해서 볼 수 있음 ("지난 리포트 보기")
   const prices = dedupeBy(selectReportOnly(allPrices, selectedWeek), (r) => `${r.category}:${r.code}`);
-  const news = dedupeByLink(
-  dedupeBy(selectReportOnly(allNews, selectedWeek), (r) => `${r.name}:${r.link}`)
-    .filter((r) => !isLowQuality(r.title))
-);
+  // 2026-11-17: 같은 기사가 두 회사에 함께 걸리는 경우(예: "AP위성 … 컨텍과의 시너지")에도 각 회사 카드에
+  // 모두 보여야 하므로, 중복 제거는 "회사+기사링크" 기준으로만 함. (예전엔 전체 링크 기준으로 한 번 더 중복을
+  // 지워서 먼저 나온 회사 카드에만 보이고 나머지 회사 카드에서는 빠지던 문제가 있었음)
+  const news = dedupeBy(selectReportOnly(allNews, selectedWeek), (r) => `${r.name}:${r.link}`)
+    .filter((r) => !isLowQuality(r.title));
   const chartData = dedupeBy(selectReportOnly(allChartData, selectedWeek), (r) => `${r.code}:${r.date}`);
   const availableWeeks = listAvailableReports(allPrices);
 
