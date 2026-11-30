@@ -1837,6 +1837,7 @@ function scoreArticle(a: WeeklyNewsRow): number {
   if (MID_PRIORITY_KEYWORDS.some((k) => a.title.includes(k))) score += 15;
   if (RELIABLE_SOURCES.some((s) => a.source.includes(s))) score += 5;
   score += Math.min(a.outletCount ?? 0, 5);
+  if (a.manual) score += 100; // IR팀이 직접 추가한 기사는 최우선
   return score;
 }
 
@@ -1869,7 +1870,7 @@ function getKoreanWeekNumber(dateStr: string, month: string): number | null {
 function selectTopArticles(articles: WeeklyNewsRow[], month: string): WeeklyNewsRow[] {
   // 1) 포토뉴스·영상뉴스 등 내용 없는 기사, 단순 시황("주가 올랐다" 류) 기사 제외
   
-  const qualityFiltered = articles.filter((a) => !isLowQuality(a.title));
+  const qualityFiltered = articles.filter((a) => a.manual || !isLowQuality(a.title));
 
   // 2) URL 동일 제거
   const byLink = dedupeByLink(qualityFiltered);
