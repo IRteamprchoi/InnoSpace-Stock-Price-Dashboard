@@ -63,7 +63,8 @@ function NewsSection({ news }: { news: WeeklyNewsRow[] }) {
       if (!map.has(n.name)) map.set(n.name, []);
       map.get(n.name)!.push(n);
     });
-    map.forEach((arr) => arr.sort((a, b) => b.outletCount - a.outletCount));
+    // 직접 추가한 기사(manual) 먼저, 그다음 보도 언론사 수 많은 순
+    map.forEach((arr) => arr.sort((a, b) => Number(!!b.manual) - Number(!!a.manual) || b.outletCount - a.outletCount));
     return Array.from(map.entries());
   }, [news]);
 
@@ -151,7 +152,10 @@ function ChartGrid({
           : peerIntraday
               .filter((p) => normalizeStockCode(p.code) === normalizeStockCode(r.code) && inWeek(p.tradeDate))
               .map((p) => ({ date: p.tradeDate, time: p.time, price: p.price }));
-        const companyNews = news.filter((n) => n.name === r.name);
+        // 직접 추가한 기사(manual)를 맨 위에 (같은 그룹 안에서는 시트 순서 유지)
+        const companyNews = news
+          .filter((n) => n.name === r.name)
+          .sort((a, b) => Number(!!b.manual) - Number(!!a.manual));
 
         return (
           <div
