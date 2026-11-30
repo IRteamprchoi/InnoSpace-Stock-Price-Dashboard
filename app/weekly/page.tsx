@@ -31,7 +31,7 @@ export default async function WeeklyPage({
   // 모두 보여야 하므로, 중복 제거는 "회사+기사링크" 기준으로만 함. (예전엔 전체 링크 기준으로 한 번 더 중복을
   // 지워서 먼저 나온 회사 카드에만 보이고 나머지 회사 카드에서는 빠지던 문제가 있었음)
   const news = dedupeBy(selectReportOnly(allNews, selectedWeek), (r) => `${r.name}:${r.link}`)
-    .filter((r) => !isLowQuality(r.title));
+    .filter((r) => r.manual || !isLowQuality(r.title)); // 직접 추가한 기사는 품질 필터 적용 안 함
   const chartData = dedupeBy(selectReportOnly(allChartData, selectedWeek), (r) => `${r.code}:${r.date}`);
   const availableWeeks = listAvailableReports(allPrices);
 
