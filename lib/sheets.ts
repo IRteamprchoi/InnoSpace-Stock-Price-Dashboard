@@ -235,6 +235,8 @@ export type WeeklyNewsRow = {
   pubDate: string;
   link: string;
   outletCount: number;
+  // 2026-11-30: IR팀이 시트에 직접 추가한 기사(I열 manual = "Y") - 자동 재수집에도 지워지지 않고 화면에서 맨 위에 표시
+  manual?: boolean;
 };
 
 export async function getWeeklyPrices(): Promise<WeeklyPriceRow[]> {
@@ -304,6 +306,7 @@ export async function getWeeklyNews(): Promise<WeeklyNewsRow[]> {
     pubDate: r[5],
     link: r[6],
     outletCount: num(r[7]),
+    manual: String(r[8] ?? "").trim().toUpperCase() === "Y",
   }));
 }
 
